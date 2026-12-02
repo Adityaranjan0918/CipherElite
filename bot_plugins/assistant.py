@@ -715,25 +715,15 @@ def init_bot_plugin(bot, owner_id, owner_name):
             sender_username = f"@{sender.username}" if sender.username else "No username"
             sender_id = sender.id
                     
-        API_URL = "https://aiapi-ov65.onrender.com"
-        user_text = event.text or ""
+            API_URL = "https://aiapi-ov65.onrender.com"
+    user_text = event.text or ""
 
-        if not user_text:
-            return
+    if not user_text:
+        return
 
-        timeout = aiohttp.ClientTimeout(total=60)
-async with aiohttp.ClientSession(timeout=timeout) as session:
-    async with session.post(API_URL, json={"message": user_text}) as resp:
-        raw_text = await resp.text()
-        print(f"[DEBUG API] Status: {resp.status} | Body: {raw_text}")
-        if resp.status == 200:
-            try:
-                data = json.loads(raw_text)
-                ai_reply = (
-                    data.get("reply")
-                    or data.get("response")
-                    or data.get("answer")
-                    or data.get("message")
+    print(f"[INCOMING] Chat: {event.chat_id} | Sender: {sender_id} | Text: {user_text}")
+    await event.reply("Test working")
+
                     or str(data)
                 )
             except Exception:
