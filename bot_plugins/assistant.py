@@ -9,6 +9,7 @@
 #  License:        MIT
 # =============================================================================
 
+import aiohttp
 import json
 import re
 from pathlib import Path
@@ -713,25 +714,31 @@ def init_bot_plugin(bot, owner_id, owner_name):
             sender_name = sender.first_name or "Unknown"
             sender_username = f"@{sender.username}" if sender.username else "No username"
             sender_id = sender.id
+                    # Apna API URL yahan dalein
+        API_URL = "https://your-api-url.com/endpoint"
+        user_text = event.text or ""
+
+        if not user_text:
+            return
+
+        async with aiohttp.ClientSession() as session:
+            async with session.post(API_URL, json={"message": user_text}) as resp:
+                if resp.status == 200:
+                    data = await resp.json()
+                    # Apni API ke JSON response ke hisaab se key change karein (jaise "reply", "response", "text")
+                    ai_reply = data.get("reply") or data.get("response") or str(data)
+                    
+                    await event.reply(ai_reply)
+
+                    # Stats update karein
+                    db["stats"]["total_messages"] += 1
+                    db["stats"]["total_replies"] += 1
+                    save_database(db)
+                else:
+                    await event.reply("⚠️ API se response nahi mila. Baad me try karein.")
+
             
-            # Forward message to owner
-            forward_text = (
-                f"📩 <b>New Message from User</b>\n\n"
-                f"👤 <b>Name:</b> {html.escape(sender_name)}\n"
-                f"🆔 <b>User ID:</b> <code>{sender_id}</code>\n"
-                f"📝 <b>Username:</b> {html.escape(sender_username)}\n"
-                f"━━━━━━━━━━━━━━━━━━━━\n\n"
-            )
             
-            # Send the forward to owner
-            message_text = html.escape(event.text) if event.text else '[Media/Sticker/Other]'
-            forwarded = await bot.send_message(
-                owner_user_id,
-                forward_text + f"<b>Message:</b> {message_text}",
-                parse_mode='html'
-            )
-            
-            # If there's media, forward it too
             if event.photo or event.video or event.document or event.sticker:
                 await event.forward_to(owner_user_id)
             
