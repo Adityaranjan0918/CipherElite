@@ -721,19 +721,26 @@ def init_bot_plugin(bot, owner_id, owner_name):
         if not user_text:
             return
 
-        async with aiohttp.ClientSession() as session:
-            async with session.post(API_URL, json={"message": user_text}) as resp:
-                if resp.status == 200:
-                    data = await resp.json()
-                    # Apni API ke JSON response ke hisaab se key change karein (jaise "reply", "response", "text")
-                    ai_reply = data.get("reply") or data.get("response") or str(data)
-                    
-                    await event.reply(ai_reply)
+        timeout = aiohttp.ClientTimeout(total=60)
+async with aiohttp.ClientSession(timeout=timeout) as session:
+    async with session.post(API_URL, json={"message": user_text}) as resp:
+        raw_text = await resp.text()
+        print(f"[DEBUG API] Status: {resp.status} | Body: {raw_text}")
+        if resp.status == 200:
+            try:
+                data = json.loads(raw_text)
+                ai_reply = (
+                    data.get("reply")
+                    or data.get("response")
+                    or data.get("answer")
+                    or data.get("message")
+                    or str(data)
+                )
+            except Exception:
+                ai_reply = raw_text
+            if ai_reply:
+                await event.reply(ai_reply)
 
-                    # Stats update karein
-                    db["stats"]["total_messages"] += 1
-                    db["stats"]["total_replies"] += 1
-                    save_database(db)
                 else:
                     await event.reply("⚠️ API se response nahi mila. Baad me try karein.")
 
