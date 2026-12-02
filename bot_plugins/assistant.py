@@ -709,40 +709,30 @@ def init_bot_plugin(bot, owner_id, owner_name):
             return
         
         # Get sender info
-        try:
-            sender = await event.get_sender()
-            sender_name = sender.first_name or "Unknown"
-            sender_username = f"@{sender.username}" if sender.username else "No username"
-            sender_id = sender.id
-                    
-            API_URL = "https://aiapi-ov65.onrender.com"
-    user_text = event.text or ""
+    try:
+        sender = await event.get_sender()
+        sender_name = sender.first_name or "Unknown"
+        sender_username = f"@{sender.username}" if sender.username else "No username"
+        sender_id = sender.id
 
-    if not user_text:
-        return
+        API_URL = "https://aiapi-ov65.onrender.com/abuse.php"
+        user_text = event.text or ""
 
-    print(f"[INCOMING] Chat: {event.chat_id} | Sender: {sender_id} | Text: {user_text}")
-    await event.reply("Test working")
+        if not user_text:
+            return
 
-                    or str(data)
-                )
-            except Exception:
-                ai_reply = raw_text
-            if ai_reply:
-                await event.reply(ai_reply)
-
-                else:
-                    await event.reply("⚠️ API se response nahi mila. Baad me try karein.")
-
-            
-            
-            if event.photo or event.video or event.document or event.sticker:
-                await event.forward_to(owner_user_id)
-            
-            # Store mapping for replies
-            db["user_message_map"][str(forwarded.id)] = sender_id
-            db["stats"]["total_messages"] += 1
-            save_database(db)
+        timeout = aiohttp.ClientTimeout(total=60)
+        async with aiohttp.ClientSession(timeout=timeout) as session:
+            async with session.get(API_URL, params={"message": user_text}) as resp:
+                if resp.status == 200:
+                    raw_text = await resp.text()
+                    try:
+                        data = json.loads(raw_text)
+                        ai_reply = data.get("reply") or data.get("response") or data.get("message") or raw_text
+                    except Exception:
+                        ai_reply = raw_text
+                    if ai_reply:
+                        await event.reply(str(ai_reply))
             
             # Confirm to user
             await event.reply(
