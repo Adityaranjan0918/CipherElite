@@ -714,8 +714,8 @@ def init_bot_plugin(bot, owner_id, owner_name):
             sender_name = sender.first_name or "Unknown"
             sender_username = f"@{sender.username}" if sender.username else "No username"
             sender_id = sender.id
-                    # Apna API URL yahan dalein
-        API_URL = "https://your-api-url.com/endpoint"
+                    
+        API_URL = "https://aiapi-ov65.onrender.com"
         user_text = event.text or ""
 
         if not user_text:
